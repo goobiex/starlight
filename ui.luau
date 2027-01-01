@@ -44,15 +44,6 @@ local swatches = {
 	rgb(56, 189, 248),
 }
 
-local RARITY_COLORS = {
-	Mythical = rgb(244, 63, 94),
-	Unobtainable = rgb(192, 132, 252),
-	Legendary = rgb(251, 191, 36),
-	Epic = rgb(56, 189, 248),
-	Rare = rgb(52, 211, 153),
-	Common = rgb(203, 213, 225),
-}
-
 local sizePresets = {
 	{ label = "Compact (85%)", short = "85%", scale = 0.85, width = 920, height = 560 },
 	{ label = "Standard (100%)", short = "100%", scale = 1.00, width = 920, height = 560 },
@@ -165,16 +156,6 @@ local pal = {
 	sky = rgb(56, 189, 248),
 }
 
-local railW = 68
-local railOpenW = 204
-local topH = 54
-local botH = 36
-
-local tSpring = TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-local tFast = TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-local tEase = TweenInfo.new(0.26, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-local tSnap = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-
 -- services
 local cref = cloneref or function(inst) return inst end
 local plrs = cref(game:GetService("Players"))
@@ -187,6 +168,19 @@ local cg = cref(game:GetService("CoreGui"))
 local RepStorage = cref(game:GetService("ReplicatedStorage"))
 
 local lp = plrs.LocalPlayer
+local isMobile = UIS.TouchEnabled
+
+local railW = isMobile and 46 or 68
+local railOpenW = 204
+local topH = isMobile and 38 or 54
+local botH = isMobile and 0 or 36
+local tabH = isMobile and 28 or 38
+local tabGap = isMobile and 2 or 4
+
+local tSpring = TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local tFast = TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local tEase = TweenInfo.new(0.26, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+local tSnap = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 -- helpers
 local function uiParent()
@@ -865,7 +859,7 @@ function Window:_buildHudOverlays()
 		self:notify("HUD Layout", "Reset to default positions")
 	end))
 
-	local wmDefault = UDim2.new(0, 14, 0, 12)
+	local wmDefault = UDim2.new(0, 14, 0, isMobile and 54 or 12)
 	self.watermarkHud = mk("Frame", {
 		Name = "WatermarkHud",
 		Position = wmDefault,
@@ -873,6 +867,7 @@ function Window:_buildHudOverlays()
 		Size = UDim2.new(0, 0, 0, 30),
 		BackgroundColor3 = pal.overlayBg,
 		BackgroundTransparency = 0.16,
+		Visible = not isMobile,
 		ZIndex = 30,
 		Parent = self.gui,
 	}, {
@@ -959,7 +954,7 @@ function Window:_buildHudOverlays()
 		Parent = self.watermarkHud,
 	})
 
-	local kbDefault = UDim2.new(1, -14, 0, 12)
+	local kbDefault = UDim2.new(1, -14, 0, isMobile and 54 or 12)
 	self.keybindsHud = mk("Frame", {
 		Name = "KeybindsHud",
 		AnchorPoint = Vector2.new(1, 0),
@@ -968,6 +963,7 @@ function Window:_buildHudOverlays()
 		Size = UDim2.new(0, 0, 0, 30),
 		BackgroundColor3 = pal.overlayBg,
 		BackgroundTransparency = 0.16,
+		Visible = not isMobile,
 		ZIndex = 30,
 		Parent = self.gui,
 	}, {
@@ -1097,12 +1093,12 @@ function Window:_buildHudOverlays()
 		self.targetHpFill.BackgroundColor3 = c
 	end)
 
-	local floatDefault = UDim2.new(1, -22, 1, -22)
+	local floatDefault = isMobile and UDim2.new(0, 12, 0.5, 0) or UDim2.new(1, -22, 1, -22)
 	self.floatingBtn = mk("TextButton", {
 		Name = "FloatingToggleBtn",
-		AnchorPoint = Vector2.new(1, 1),
+		AnchorPoint = isMobile and Vector2.new(0, 0.5) or Vector2.new(1, 1),
 		Position = floatDefault,
-		Size = UDim2.fromOffset(48, 48),
+		Size = UDim2.fromOffset(isMobile and 42 or 48, isMobile and 42 or 48),
 		BackgroundColor3 = pal.overlayBg,
 		BackgroundTransparency = 0.14,
 		Text = "",
@@ -1113,7 +1109,7 @@ function Window:_buildHudOverlays()
 	})
 	corner(self.floatingBtn, 99)
 	local floatStroke = outline(self.floatingBtn, pal.border, 0.78, 1.2)
-	local fLogo, _, fHalo = newLogo(self.floatingBtn, 28, self.accent, 46)
+	local fLogo, _, fHalo = newLogo(self.floatingBtn, isMobile and 24 or 28, self.accent, 46)
 	fLogo.AnchorPoint = Vector2.new(0.5, 0.5)
 	fLogo.Position = UDim2.fromScale(0.5, 0.5)
 	table.insert(self.logoHalos, fHalo)
@@ -1122,22 +1118,53 @@ function Window:_buildHudOverlays()
 	end)
 
 	local floatScale = mk("UIScale", { Scale = 1, Parent = self.floatingBtn })
-	self:_track(self.floatingBtn.MouseEnter:Connect(function()
-		tw(floatScale, tFast, { Scale = 1.09 })
-	end))
-	self:_track(self.floatingBtn.MouseLeave:Connect(function()
-		tw(floatScale, tFast, { Scale = 1 })
-	end))
-	self:_track(self.floatingBtn.MouseButton1Click:Connect(function()
-		if not self.hudEditMode then
-			self:playSfx("click")
-			tw(floatScale, tSnap, { Scale = 0.9 })
-			task.delay(0.1, function()
-				tw(floatScale, tFast, { Scale = 1 })
-			end)
-			self:toggle()
-		end
-	end))
+	if not isMobile then
+		self:_track(self.floatingBtn.MouseEnter:Connect(function()
+			tw(floatScale, tFast, { Scale = 1.09 })
+		end))
+		self:_track(self.floatingBtn.MouseLeave:Connect(function()
+			tw(floatScale, tFast, { Scale = 1 })
+		end))
+	end
+
+	-- tap to toggle, drag anytime to move
+	do
+		local fDrag, fMoved, fStart, fStartPos = false, false, nil, nil
+		self:_track(self.floatingBtn.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				fDrag = true
+				fMoved = false
+				fStart = input.Position
+				fStartPos = self.floatingBtn.Position
+			end
+		end))
+		self:_track(UIS.InputChanged:Connect(function(input)
+			if not fDrag then return end
+			if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+				local delta = input.Position - fStart
+				if delta.Magnitude >= 8 then
+					fMoved = true
+					self.floatingBtn.Position = UDim2.new(
+						fStartPos.X.Scale, fStartPos.X.Offset + delta.X,
+						fStartPos.Y.Scale, fStartPos.Y.Offset + delta.Y
+					)
+				end
+			end
+		end))
+		self:_track(UIS.InputEnded:Connect(function(input)
+			if fDrag and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+				fDrag = false
+				if not fMoved and not self.hudEditMode then
+					self:playSfx("click")
+					tw(floatScale, tSnap, { Scale = 0.9 })
+					task.delay(0.1, function()
+						tw(floatScale, tFast, { Scale = 1 })
+					end)
+					self:toggle()
+				end
+			end
+		end))
+	end
 
 	self.hudElements = {
 		{ frame = self.watermarkHud, stroke = wmStroke, defaultPos = wmDefault },
@@ -1145,8 +1172,8 @@ function Window:_buildHudOverlays()
 		{ frame = self.targetHud, stroke = targetStroke, defaultPos = targetDefault },
 		{ frame = self.floatingBtn, stroke = floatStroke, defaultPos = floatDefault },
 	}
-	for _, entry in ipairs(self.hudElements) do
-		self:_makeDraggable(entry.frame, entry.frame, nil, true)
+	for i = 1, 3 do
+		self:_makeDraggable(self.hudElements[i].frame, self.hudElements[i].frame, nil, true)
 	end
 end
 
@@ -1158,7 +1185,7 @@ function Window:_buildMainWindow()
 		Name = "MainWindow",
 		Active = true,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		Position = isMobile and UDim2.new(0.5, 0, 0.54, 0) or UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(initW, initH),
 		BackgroundColor3 = pal.windowBg,
 		BackgroundTransparency = 1 - self.windowOpacity,
@@ -1183,6 +1210,18 @@ function Window:_buildMainWindow()
 		Active = false,
 		Modal = true,
 		Visible = true,
+		Parent = self.mainFrame,
+	})
+
+	mk("TextButton", {
+		Name = "TouchSink",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		Active = true,
+		Selectable = false,
+		ZIndex = 1,
 		Parent = self.mainFrame,
 	})
 
@@ -1241,22 +1280,23 @@ function Window:_buildMainWindow()
 
 	self.brandHeader = mk("Frame", {
 		Name = "BrandHeader",
-		Size = UDim2.new(1, 0, 0, 62),
+		Size = UDim2.new(1, 0, 0, isMobile and 40 or 62),
 		BackgroundTransparency = 1,
 		Parent = self.sidebar,
 	})
 	mk("Frame", {
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 12, 1, 0),
-		Size = UDim2.new(1, -24, 0, 1),
+		Position = UDim2.new(0, 10, 1, 0),
+		Size = UDim2.new(1, -20, 0, 1),
 		BackgroundColor3 = pal.border,
 		BackgroundTransparency = 0.93,
 		BorderSizePixel = 0,
 		Parent = self.brandHeader,
 	})
 
-	self.brandLogoWrap, self.brandLogoImg, self.brandLogoHalo = newLogo(self.brandHeader, 36, self.accent, 15)
-	self.brandLogoWrap.Position = UDim2.fromOffset(16, 13)
+	local bSize = isMobile and 24 or 36
+	self.brandLogoWrap, self.brandLogoImg, self.brandLogoHalo = newLogo(self.brandHeader, bSize, self.accent, 15)
+	self.brandLogoWrap.Position = UDim2.fromOffset(math.floor((railW - bSize) * 0.5), isMobile and 8 or 13)
 	table.insert(self.logoHalos, self.brandLogoHalo)
 	self:_bindAccent(function(c)
 		self.brandLogoHalo.BackgroundColor3 = c
@@ -1290,22 +1330,24 @@ function Window:_buildMainWindow()
 
 	self.navScroll = mk("ScrollingFrame", {
 		Name = "NavScroll",
-		Position = UDim2.fromOffset(0, 70),
-		Size = UDim2.new(1, 0, 1, -128),
+		Active = true,
+		Position = UDim2.fromOffset(0, isMobile and 44 or 70),
+		Size = UDim2.new(1, 0, 1, isMobile and -48 or -128),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		ScrollBarThickness = 2,
+		ScrollBarThickness = isMobile and 0 or 2,
 		ScrollBarImageColor3 = pal.border,
 		ScrollBarImageTransparency = 0.84,
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		CanvasSize = UDim2.new(0, 0, 0, 0),
 		Parent = self.sidebar,
 	})
+	local navPadX = isMobile and 6 or 11
 	local navInner = mk("Frame", {
 		Name = "NavInner",
-		Position = UDim2.fromOffset(11, 2),
+		Position = UDim2.fromOffset(navPadX, 2),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		Size = UDim2.new(1, -22, 0, 0),
+		Size = UDim2.new(1, -(navPadX * 2), 0, 0),
 		BackgroundTransparency = 1,
 		Parent = self.navScroll,
 	})
@@ -1314,13 +1356,13 @@ function Window:_buildMainWindow()
 	self.navActiveIndicator = mk("Frame", {
 		Name = "ActiveIndicator",
 		Position = UDim2.fromOffset(0, 0),
-		Size = UDim2.new(1, 0, 0, 38),
+		Size = UDim2.new(1, 0, 0, tabH),
 		BackgroundColor3 = self.accent,
 		ZIndex = 1,
 		Visible = false,
 		Parent = navInner,
 	})
-	corner(self.navActiveIndicator, 10)
+	corner(self.navActiveIndicator, isMobile and 8 or 10)
 	self:_bindAccent(function(c)
 		self.navActiveIndicator.BackgroundColor3 = c
 	end)
@@ -1336,7 +1378,7 @@ function Window:_buildMainWindow()
 		mk("UIListLayout", {
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			FillDirection = Enum.FillDirection.Vertical,
-			Padding = UDim.new(0, 4),
+			Padding = UDim.new(0, tabGap),
 		}),
 	})
 
@@ -1346,6 +1388,7 @@ function Window:_buildMainWindow()
 		Position = UDim2.fromScale(0, 1),
 		Size = UDim2.new(1, 0, 0, 54),
 		BackgroundTransparency = 1,
+		Visible = not isMobile,
 		Parent = self.sidebar,
 	})
 	mk("Frame", {
@@ -1358,7 +1401,7 @@ function Window:_buildMainWindow()
 	})
 
 	local footerAvatar = mk("Frame", {
-		Position = UDim2.fromOffset(18, 12),
+		Position = UDim2.fromOffset(math.floor((railW - 32) * 0.5), 12),
 		Size = UDim2.fromOffset(32, 32),
 		BackgroundColor3 = pal.border,
 		BackgroundTransparency = 0.92,
@@ -1406,12 +1449,14 @@ function Window:_buildMainWindow()
 	})
 	corner(self.footerStatusDot, 99)
 
-	self:_track(self.sidebar.MouseEnter:Connect(function()
-		self:_setSidebarExpanded(true)
-	end))
-	self:_track(self.sidebar.MouseLeave:Connect(function()
-		self:_setSidebarExpanded(false)
-	end))
+	if not isMobile then
+		self:_track(self.sidebar.MouseEnter:Connect(function()
+			self:_setSidebarExpanded(true)
+		end))
+		self:_track(self.sidebar.MouseLeave:Connect(function()
+			self:_setSidebarExpanded(false)
+		end))
+	end
 
 	self.rightPanel = mk("Frame", {
 		Name = "RightPanel",
@@ -1443,8 +1488,9 @@ function Window:_buildMainWindow()
 
 	self.subtabStrip = mk("ScrollingFrame", {
 		Name = "SubtabStrip",
-		Position = UDim2.fromOffset(16, 0),
-		Size = UDim2.new(1, -140, 1, 0),
+		Active = true,
+		Position = UDim2.fromOffset(isMobile and 10 or 16, 0),
+		Size = UDim2.new(1, isMobile and -84 or -140, 1, 0),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 0,
@@ -1507,6 +1553,7 @@ function Window:_buildMainWindow()
 		Text = "0 active",
 		TextColor3 = pal.textMuted,
 		TextSize = 11,
+		Visible = not isMobile,
 		Parent = headerRight,
 	})
 
@@ -1533,6 +1580,23 @@ function Window:_buildMainWindow()
 		self:openSearch()
 	end))
 
+	if isMobile then
+		local closeWinBtn = mk("TextButton", {
+			Size = UDim2.fromOffset(28, 28),
+			BackgroundColor3 = pal.border,
+			BackgroundTransparency = 0.94,
+			Text = "",
+			AutoButtonColor = false,
+			Parent = headerRight,
+		})
+		corner(closeWinBtn, 7)
+		newIcon(closeWinBtn, "x", 14, pal.textSecondary, 14)
+		self:_track(closeWinBtn.MouseButton1Click:Connect(function()
+			self:playSfx("click")
+			self:toggle(false)
+		end))
+	end
+
 	self.contentHost = mk("Frame", {
 		Name = "ContentHost",
 		Active = true,
@@ -1552,6 +1616,7 @@ function Window:_buildMainWindow()
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
+		Visible = not isMobile,
 		Parent = self.rightPanel,
 	})
 	local footerBg = mk("Frame", {
@@ -1714,15 +1779,17 @@ function Window:_buildMainWindow()
 	end))
 
 	local function recenterWindow()
-		tw(self.mainFrame, tSpring, { Position = UDim2.fromScale(0.5, 0.5) })
+		tw(self.mainFrame, tSpring, { Position = isMobile and UDim2.new(0.5, 0, 0.54, 0) or UDim2.fromScale(0.5, 0.5) })
 	end
-	self:_makeDraggable(self.header, self.mainFrame, recenterWindow, false)
+	if not isMobile then
+		self:_makeDraggable(self.header, self.mainFrame, recenterWindow, false)
+	end
 	self:_makeDraggable(self.brandHeader, self.mainFrame, recenterWindow, false)
 	self:_makeDraggable(self.sidebarFooter, self.mainFrame, recenterWindow, false)
 end
 
 function Window:_setSidebarExpanded(expanded)
-	if self.sidebarExpanded == expanded then
+	if isMobile or self.sidebarExpanded == expanded then
 		return
 	end
 	self.sidebarExpanded = expanded
@@ -1771,9 +1838,10 @@ function Window:_buildSearchModal()
 	end))
 
 	self.searchCard = mk("Frame", {
+		Active = true,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 74),
-		Size = UDim2.fromOffset(500, 350),
+		Position = UDim2.new(0.5, 0, 0, isMobile and 24 or 74),
+		Size = isMobile and UDim2.new(0.86, 0, 0.78, 0) or UDim2.fromOffset(500, 350),
 		BackgroundColor3 = pal.overlayBg,
 		BackgroundTransparency = 0.04,
 		ClipsDescendants = true,
@@ -1990,9 +2058,10 @@ function Window:_buildConfigModal()
 	end))
 
 	self.configCard = mk("Frame", {
+		Active = true,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(440, 290),
+		Size = isMobile and UDim2.new(0.86, 0, 0.78, 0) or UDim2.fromOffset(440, 290),
 		BackgroundColor3 = pal.overlayBg,
 		BackgroundTransparency = 0.04,
 		ZIndex = 77,
@@ -2491,17 +2560,16 @@ end
 
 function Window:_getWindowMetrics(idx)
 	local cfg = sizePresets[idx or self.sizeIndex] or sizePresets[2]
-	if not UIS.TouchEnabled then
+	if not isMobile then
 		return cfg.width, cfg.height, cfg.scale
 	end
-	local view = self.gui and self.gui.AbsoluteSize
-	if not view or view.X <= 0 or view.Y <= 0 then
-		return 580, 340, 0.92
-	end
-	local sc = 0.92
-	local w = math.clamp(math.floor((view.X * 0.84) / sc), 460, 720)
-	local h = math.clamp(math.floor((view.Y * 0.80) / sc), 290, 440)
-	return w, h, sc
+	local cam = workspace.CurrentCamera
+	local view = (self.gui and self.gui.AbsoluteSize.X > 100 and self.gui.AbsoluteSize)
+		or (cam and cam.ViewportSize)
+		or Vector2.new(840, 390)
+	local w = math.clamp(math.floor(view.X * 0.76), 460, 620)
+	local h = math.clamp(math.floor(view.Y * 0.76), 278, 355)
+	return w, h, 1
 end
 
 function Window:_getTargetScale(idx)
@@ -3020,7 +3088,7 @@ function Window:addTab(label, iconName)
 	local btn = mk("TextButton", {
 		Name = "Tab_" .. label,
 		LayoutOrder = #self.tabs + 1,
-		Size = UDim2.new(1, 0, 0, 38),
+		Size = UDim2.new(1, 0, 0, tabH),
 		BackgroundColor3 = pal.border,
 		BackgroundTransparency = 1,
 		Text = "",
@@ -3028,16 +3096,16 @@ function Window:addTab(label, iconName)
 		ZIndex = 2,
 		Parent = self.navList,
 	})
-	corner(btn, 10)
+	corner(btn, isMobile and 8 or 10)
 
 	local iconWrap = mk("Frame", {
 		Position = UDim2.fromOffset(0, 0),
-		Size = UDim2.fromOffset(46, 38),
+		Size = isMobile and UDim2.fromScale(1, 1) or UDim2.fromOffset(46, tabH),
 		BackgroundTransparency = 1,
 		ZIndex = 3,
 		Parent = btn,
 	})
-	local iconImg = newIcon(iconWrap, tab.icon, 16, pal.textSecondary, 3)
+	local iconImg = newIcon(iconWrap, tab.icon, isMobile and 15 or 16, pal.textSecondary, 3)
 
 	local textLbl = mk("TextLabel", {
 		Position = UDim2.fromOffset(48, 0),
@@ -3100,7 +3168,7 @@ function Window:selectTab(targetTab)
 		tw(tab.labelEl, tSnap, { TextColor3 = isSelected and pal.accentInk or pal.textSecondary })
 
 		if isSelected then
-			local targetY = (i - 1) * 42
+			local targetY = (i - 1) * (tabH + tabGap)
 			self.navActiveIndicator.Visible = true
 			tw(self.navActiveIndicator, tSpring, { Position = UDim2.fromOffset(0, targetY) })
 		end
@@ -3143,12 +3211,27 @@ function Tab:addSubtab(label, singleColumn)
 		Font = Enum.Font.GothamMedium,
 		Text = label,
 		TextColor3 = pal.textSecondary,
-		TextSize = 12,
+		TextSize = isMobile and 11 or 12,
 		AutoButtonColor = false,
 		Visible = (self.window.activeTab == self),
 		Parent = self.window.subtabList,
 	})
-	padding(btn, 0, 11, 0, 11)
+	padding(btn, 0, isMobile and 9 or 11, 0, isMobile and 9 or 11)
+
+	local ind = mk("Frame", {
+		Name = "ActiveLine",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 1),
+		Size = UDim2.new(0, 0, 0, 2),
+		BackgroundColor3 = self.window.accent,
+		BorderSizePixel = 0,
+		Parent = btn,
+	})
+	corner(ind, 99)
+	self.window:_bindAccent(function(c)
+		ind.BackgroundColor3 = c
+	end)
+	sub.indicator = ind
 
 	self.window:_track(btn.MouseEnter:Connect(function()
 		if self.activeSubtab ~= sub then
@@ -3179,15 +3262,17 @@ function Tab:addSubtab(label, singleColumn)
 		Visible = false,
 		Parent = self.window.contentHost,
 	})
+	local padX = isMobile and 10 or 16
 	local columnsWrap = mk("Frame", {
-		Position = UDim2.fromOffset(16, 16),
+		Position = UDim2.fromOffset(padX, isMobile and 10 or 16),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		Size = UDim2.new(1, -36, 0, 0),
+		Size = UDim2.new(1, -(padX * 2 + 4), 0, 0),
 		BackgroundTransparency = 1,
 		Parent = page,
 	})
 	padding(columnsWrap, 0, 0, 20, 0)
 
+	local colGap = isMobile and 5 or 7
 	if singleColumn then
 		sub.fullCol = mk("Frame", {
 			Name = "FullColumn",
@@ -3208,29 +3293,29 @@ function Tab:addSubtab(label, singleColumn)
 		sub.leftCol = mk("Frame", {
 			Name = "LeftColumn",
 			AutomaticSize = Enum.AutomaticSize.Y,
-			Size = UDim2.new(0.5, -7, 0, 0),
+			Size = UDim2.new(0.5, -colGap, 0, 0),
 			BackgroundTransparency = 1,
 			Parent = columnsWrap,
 		}, {
 			mk("UIListLayout", {
 				SortOrder = Enum.SortOrder.LayoutOrder,
 				FillDirection = Enum.FillDirection.Vertical,
-				Padding = UDim.new(0, 12),
+				Padding = UDim.new(0, isMobile and 8 or 12),
 			}),
 		})
 
 		sub.rightCol = mk("Frame", {
 			Name = "RightColumn",
 			AutomaticSize = Enum.AutomaticSize.Y,
-			Position = UDim2.new(0.5, 7, 0, 0),
-			Size = UDim2.new(0.5, -7, 0, 0),
+			Position = UDim2.new(0.5, colGap, 0, 0),
+			Size = UDim2.new(0.5, -colGap, 0, 0),
 			BackgroundTransparency = 1,
 			Parent = columnsWrap,
 		}, {
 			mk("UIListLayout", {
 				SortOrder = Enum.SortOrder.LayoutOrder,
 				FillDirection = Enum.FillDirection.Vertical,
-				Padding = UDim.new(0, 12),
+				Padding = UDim.new(0, isMobile and 8 or 12),
 			}),
 		})
 	end
@@ -3255,26 +3340,21 @@ function Tab:selectSubtab(targetSub, force)
 	self.activeSubtab = targetSub
 	self.window.activeSubtab = targetSub
 
+	self.window.subtabIndicator.Visible = false
 	for _, sub in ipairs(self.subtabs) do
 		local active = (sub == targetSub)
 		sub.page.Visible = active
 		sub.button.Font = active and Enum.Font.GothamBold or Enum.Font.GothamMedium
 		tw(sub.button, tSnap, { TextColor3 = active and pal.textPrimary or pal.textSecondary })
-	end
-
-	task.defer(function()
-		if not targetSub.button or not targetSub.button.Parent then
-			return
+		if sub.indicator then
+			local goal = active and UDim2.new(1, 0, 0, 2) or UDim2.new(0, 0, 0, 2)
+			if force then
+				sub.indicator.Size = goal
+			else
+				tw(sub.indicator, tSpring, { Size = goal })
+			end
 		end
-		local sc = math.max((self.window.windowScale and self.window.windowScale.Scale) or 1, 0.01)
-		local relX = (targetSub.button.AbsolutePosition.X - self.window.subtabList.AbsolutePosition.X) / sc
-		local width = targetSub.button.AbsoluteSize.X / sc
-		self.window.subtabIndicator.Visible = true
-		tw(self.window.subtabIndicator, tSpring, {
-			Position = UDim2.new(0, relX, 1, 0),
-			Size = UDim2.fromOffset(width, 3),
-		})
-	end)
+	end
 
 	for i, sec in ipairs(targetSub.sections) do
 		local card = sec.card
@@ -3311,6 +3391,7 @@ function Subtab:addSection(title, side, rightTag)
 
 	local card = mk("Frame", {
 		Name = "Section_" .. title,
+		Active = true,
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Size = UDim2.new(1, 0, 0, 0),
 		BackgroundColor3 = pal.cardBg,
@@ -3325,7 +3406,7 @@ function Subtab:addSection(title, side, rightTag)
 	})
 	corner(card, 12)
 	local stroke = outline(card, pal.border, 0.92, 1)
-	padding(card, 13, 15, 13, 15)
+	padding(card, isMobile and 10 or 13, isMobile and 12 or 15, isMobile and 10 or 13, isMobile and 12 or 15)
 
 	self.window:_track(card.MouseEnter:Connect(function()
 		tw(stroke, tSnap, { Transparency = 0.86 })
@@ -3396,33 +3477,37 @@ function Section:addToggle(opts)
 	self.window.activeToggles[id] = state
 	self.window:_updateActiveCount()
 
-	local row = self:_createRow(opts.desc and 38 or 28)
+	local showKb = (opts.keybind ~= nil) and (not isMobile)
+	local rightReserve = 44 + (opts.color and 28 or 0) + (showKb and 54 or 0)
+	local row = self:_createRow(opts.desc and (isMobile and 34 or 38) or 28)
 
 	local labelStack = mk("Frame", {
-		Size = UDim2.new(1, -124, 1, 0),
+		Size = UDim2.new(1, -rightReserve, 1, 0),
 		BackgroundTransparency = 1,
 		Parent = row,
 	})
 	mk("TextLabel", {
-		Size = UDim2.new(1, 0, 0, 18),
-		Position = UDim2.fromOffset(0, opts.desc and 2 or 5),
+		Size = UDim2.new(1, 0, 0, 16),
+		Position = UDim2.fromOffset(0, opts.desc and 2 or 6),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamMedium,
 		Text = opts.label,
 		TextColor3 = pal.textPrimary,
-		TextSize = 12,
+		TextSize = isMobile and 11 or 12,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = labelStack,
 	})
 	if opts.desc then
 		mk("TextLabel", {
-			Position = UDim2.fromOffset(0, 20),
-			Size = UDim2.new(1, 0, 0, 14),
+			Position = UDim2.fromOffset(0, isMobile and 18 or 20),
+			Size = UDim2.new(1, 0, 0, 13),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.Gotham,
 			Text = opts.desc,
 			TextColor3 = pal.textMuted,
-			TextSize = 10,
+			TextSize = isMobile and 9 or 10,
+			TextTruncate = Enum.TextTruncate.AtEnd,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Parent = labelStack,
 		})
@@ -3471,7 +3556,7 @@ function Section:addToggle(opts)
 	end
 
 	local keyEntry = nil
-	if opts.keybind ~= nil then
+	if showKb then
 		local currentKey = opts.keybind ~= "None" and opts.keybind or nil
 		local kbBtn = mk("TextButton", {
 			AutomaticSize = Enum.AutomaticSize.X,
@@ -4111,7 +4196,7 @@ end
 local function buildCurveWidget(hub, subtab)
 	local sec = subtab:addSection("Easing Curve (Drag Points)", "right", "Custom")
 	local stage = mk("Frame", {
-		Size = UDim2.new(1, 0, 0, 172),
+		Size = UDim2.new(1, 0, 0, isMobile and 138 or 172),
 		BackgroundColor3 = pal.canvasBg,
 		ClipsDescendants = true,
 		Parent = sec.card,
@@ -4239,7 +4324,7 @@ end
 local function buildPatternWidget(hub, subtab)
 	local sec = subtab:addSection("Voidspam Pattern", "right", "Spiral")
 	local stage = mk("Frame", {
-		Size = UDim2.new(1, 0, 0, 186),
+		Size = UDim2.new(1, 0, 0, isMobile and 146 or 186),
 		BackgroundColor3 = pal.canvasBg,
 		ClipsDescendants = true,
 		Parent = sec.card,
@@ -4341,7 +4426,7 @@ end
 local function buildEspPreviewWidget(hub, subtab)
 	local sec = subtab:addSection("Live ESP", "right", "ACTIVE")
 	local stage = mk("Frame", {
-		Size = UDim2.new(1, 0, 0, 360),
+		Size = UDim2.new(1, 0, 0, isMobile and 248 or 360),
 		BackgroundColor3 = pal.canvasBg,
 		ClipsDescendants = true,
 		Parent = sec.card,
@@ -4375,6 +4460,9 @@ local function buildEspPreviewWidget(hub, subtab)
 		BackgroundTransparency = 1,
 		Parent = stage,
 	})
+	if isMobile then
+		mk("UIScale", { Scale = 0.72, Parent = rig })
+	end
 
 	local filledBox = mk("Frame", {
 		Size = UDim2.fromScale(1, 1),
@@ -4660,7 +4748,7 @@ end
 local function buildCrosshairWidget(hub, subtab)
 	local sec = subtab:addSection("Crosshair", "right", "VISIBLE")
 	local stage = mk("Frame", {
-		Size = UDim2.new(1, 0, 0, 310),
+		Size = UDim2.new(1, 0, 0, isMobile and 204 or 310),
 		BackgroundColor3 = pal.canvasBg,
 		ClipsDescendants = true,
 		Parent = sec.card,
@@ -5005,9 +5093,12 @@ end
 local function createSkinEngine(hub)
 	local eng = {
 		ready = false,
-		catalog = { Skins = {}, Wraps = {}, Charms = {}, Finishers = {}, Images = {}, Rarity = {}, Weapons = {} },
+		catalog = { Skins = {}, Wraps = {}, Charms = {}, Finishers = {}, Images = {}, WeaponImages = {}, Weapons = {} },
 		hooks = {},
 		mods = {},
+		wrapModel = nil,
+		wrapTextures = nil,
+		charmsFolder = nil,
 	}
 
 	local function safeReq(inst)
@@ -5016,13 +5107,119 @@ local function createSkinEngine(hub)
 		return ok and mod or nil
 	end
 
-	local function findPath(root, parts)
+	local function findPath(root, parts, waitSec)
 		local cur = root
 		for _, p in ipairs(parts) do
 			if not cur then return nil end
-			cur = cur:FindFirstChild(p)
+			if waitSec and waitSec > 0 then
+				cur = cur:FindFirstChild(p) or cur:WaitForChild(p, waitSec)
+			else
+				cur = cur:FindFirstChild(p)
+			end
 		end
 		return cur
+	end
+
+	local function normAsset(val)
+		if type(val) == "number" and val > 0 then
+			return "rbxassetid://" .. tostring(val)
+		end
+		if type(val) == "string" and val ~= "" then
+			if val:match("^%d+$") then
+				return "rbxassetid://" .. val
+			end
+			return val
+		end
+		return nil
+	end
+
+	function eng:refreshAssets()
+		if not lp then return end
+		if not self.wrapModel then
+			local m = findPath(lp, { "PlayerScripts", "Assets", "Misc", "Wrap" })
+			if m and m:IsA("Model") then self.wrapModel = m end
+		end
+		if not self.wrapTextures then
+			self.wrapTextures = findPath(lp, { "PlayerScripts", "Assets", "WrapTextures" })
+		end
+		if not self.charmsFolder then
+			self.charmsFolder = findPath(lp, { "PlayerScripts", "Assets", "Charms" })
+		end
+	end
+
+	function eng:applyWrapToModel(model, wrapName, inverted)
+		local cosMod = self.mods.CosmeticLibrary
+		if not cosMod or type(cosMod.Cosmetics) ~= "table" then return end
+		local info = cosMod.Cosmetics[wrapName]
+		if type(info) ~= "table" or type(info.WrapGroups) ~= "table" then return end
+		local wrapGroups = info.WrapGroups
+		self:refreshAssets()
+		local texRoot = self.wrapTextures
+
+		local list = model:GetDescendants()
+		table.insert(list, model)
+		for _, inst in ipairs(list) do
+			if inst:HasTag("Wrappable") then
+				local grpIdx = inst:GetAttribute("WrapGroup")
+				if type(grpIdx) == "number" then
+					if inverted then
+						if grpIdx == 1 then grpIdx = 2 elseif grpIdx == 2 then grpIdx = 1 end
+					end
+					local g = wrapGroups[grpIdx] or {}
+					local ignTrans = inst:GetAttribute("IgnoreTransparency") == true
+					local ignMat = inst:GetAttribute("IgnoreMaterial") == true
+
+					for _, ch in ipairs(inst:GetChildren()) do
+						if ch:IsA("SurfaceAppearance") then
+							ch:Destroy()
+						end
+					end
+
+					if inst:IsA("BasePart") then
+						if g.Color then inst.Color = g.Color end
+						if g.Reflectance ~= nil then inst.Reflectance = g.Reflectance end
+						if not ignTrans and g.Transparency ~= nil then
+							inst.Transparency = g.Transparency
+						end
+						if not ignMat then
+							if g.Material then
+								local skipT = ignTrans and g.Material == Enum.Material.ForceField
+								if not skipT then inst.Material = g.Material end
+							end
+							if g.MaterialVariant then inst.MaterialVariant = g.MaterialVariant end
+						end
+						if inst:IsA("MeshPart") then
+							inst.TextureID = ""
+						end
+						if not ignMat and g.Textures and texRoot then
+							local tFolder = texRoot:FindFirstChild(g.Textures)
+							if tFolder then
+								for _, tx in ipairs(tFolder:GetChildren()) do
+									tx:Clone().Parent = inst
+								end
+							end
+						end
+					elseif inst:IsA("Decal") then
+						if not ignTrans and g.Transparency ~= nil then inst.Transparency = g.Transparency end
+					elseif inst:IsA("Beam") or inst:IsA("Trail") or inst:IsA("ParticleEmitter") then
+						if g.Color then inst.Color = ColorSequence.new(g.Color) end
+					elseif inst:IsA("Frame") then
+						if g.Color then inst.BackgroundColor3 = g.Color end
+						if not ignTrans and g.Transparency ~= nil then inst.BackgroundTransparency = g.Transparency end
+					elseif inst:IsA("ImageLabel") then
+						if g.Color then inst.ImageColor3 = g.Color end
+						if not ignTrans and g.Transparency ~= nil then inst.ImageTransparency = g.Transparency end
+					elseif inst:IsA("Light") then
+						if g.Color then inst.Color = g.Color end
+						if not ignTrans and g.Transparency ~= nil then
+							inst.Brightness = inst.Brightness * (1 - g.Transparency)
+						end
+					elseif inst:IsA("RopeConstraint") or inst:IsA("SpringConstraint") then
+						if g.Color then inst.Color = BrickColor.new(g.Color) end
+					end
+				end
+			end
+		end
 	end
 
 	function eng:loadCatalog()
@@ -5030,38 +5227,19 @@ local function createSkinEngine(hub)
 		local itemMod = safeReq(findPath(RepStorage, { "Modules", "ItemLibrary" }))
 		self.mods.CosmeticLibrary = cosMod
 		self.mods.ItemLibrary = itemMod
+		self:refreshAssets()
 
-		local cat = { Skins = {}, Wraps = {}, Charms = {}, Finishers = {}, Images = {}, WeaponImages = {}, Rarity = {}, Weapons = {} }
+		local cat = { Skins = {}, Wraps = {}, Charms = {}, Finishers = {}, Images = {}, WeaponImages = {}, Weapons = {} }
 		local wepSet = {}
 
 		if itemMod and type(itemMod.Items) == "table" then
 			for wName, wInfo in pairs(itemMod.Items) do
 				wepSet[wName] = true
 				if type(wInfo) == "table" then
-					local wImg = wInfo.Image or wInfo.Icon or wInfo.Thumbnail
-					if type(wImg) == "string" and wImg ~= "" then
+					local wImg = normAsset(wInfo.Image or wInfo.Icon or wInfo.Thumbnail)
+					if wImg then
 						cat.WeaponImages[wName] = wImg
 					end
-				end
-			end
-		end
-
-		local wrapTexMap = {}
-		local wrapFolder = lp and findPath(lp, { "PlayerScripts", "Assets", "WrapTextures" })
-		if wrapFolder then
-			for _, obj in ipairs(wrapFolder:GetChildren()) do
-				local okId, id = pcall(function()
-					if obj:IsA("SurfaceAppearance") then return obj.ColorMap end
-					if obj:IsA("Texture") or obj:IsA("Decal") then return obj.Texture end
-					if obj:IsA("ImageLabel") or obj:IsA("ImageButton") then return obj.Image end
-					local sa = obj:FindFirstChildWhichIsA("SurfaceAppearance", true)
-					if sa and sa.ColorMap ~= "" then return sa.ColorMap end
-					local tx = obj:FindFirstChildWhichIsA("Texture", true) or obj:FindFirstChildWhichIsA("Decal", true)
-					if tx and tx.Texture ~= "" then return tx.Texture end
-					return nil
-				end)
-				if okId and type(id) == "string" and id ~= "" then
-					wrapTexMap[obj.Name] = id
 				end
 			end
 		end
@@ -5070,52 +5248,52 @@ local function createSkinEngine(hub)
 			for name, info in pairs(cosMod.Cosmetics) do
 				if type(info) == "table" then
 					local cType = info.Type
-					local img = info.Image or info.Icon or info.Texture or info.TextureID
-					if type(img) ~= "string" or img == "" then
-						img = wrapTexMap[name]
-					end
-					if type(img) == "string" and img ~= "" then
+					local img = normAsset(info.Image or info.Icon or info.Texture or info.TextureID)
+					if img then
 						cat.Images[name] = img
-					else
-						img = nil
-					end
-					if info.Rarity then
-						cat.Rarity[name] = info.Rarity
 					end
 					if cType == "Skin" then
 						local w = info.ItemName or "Unknown"
 						wepSet[w] = true
 						cat.Skins[w] = cat.Skins[w] or {}
-						table.insert(cat.Skins[w], { id = name, name = name, weapon = w, rarity = info.Rarity or "Common", image = img })
+						table.insert(cat.Skins[w], { id = name, name = name, weapon = w, image = img })
 						if not cat.WeaponImages[w] and img then
 							cat.WeaponImages[w] = img
 						end
 					elseif cType == "Wrap" then
-						table.insert(cat.Wraps, { id = name, name = name, rarity = info.Rarity or "Common", image = img })
+						local c1, c2 = nil, nil
+						if type(info.WrapGroups) == "table" then
+							if type(info.WrapGroups[1]) == "table" and typeof(info.WrapGroups[1].Color) == "Color3" then
+								c1 = info.WrapGroups[1].Color
+							end
+							if type(info.WrapGroups[2]) == "table" and typeof(info.WrapGroups[2].Color) == "Color3" then
+								c2 = info.WrapGroups[2].Color
+							end
+						end
+						table.insert(cat.Wraps, { id = name, name = name, image = img, color1 = c1, color2 = c2 })
 					elseif cType == "Charm" then
-						table.insert(cat.Charms, { id = name, name = name, rarity = info.Rarity or "Common", image = img })
+						table.insert(cat.Charms, { id = name, name = name, image = img })
 					elseif cType == "Finisher" then
-						table.insert(cat.Finishers, { id = name, name = name, rarity = info.Rarity or "Common", image = img })
+						table.insert(cat.Finishers, { id = name, name = name, image = img })
 					end
 				end
 			end
 			self.ready = true
 		else
-			-- fallback to built-in catalog when outside live Rivals
 			for _, s in ipairs(COSMETIC_CATALOG.skins) do
 				local w = s.weapon or "Assault Rifle"
 				wepSet[w] = true
 				cat.Skins[w] = cat.Skins[w] or {}
-				table.insert(cat.Skins[w], { id = s.id, name = s.name, weapon = w, rarity = s.rarity, source = s.source })
+				table.insert(cat.Skins[w], { id = s.id, name = s.name, weapon = w })
 			end
 			for _, w in ipairs(COSMETIC_CATALOG.wraps) do
-				table.insert(cat.Wraps, { id = w.id, name = w.name, rarity = w.rarity, source = w.source })
+				table.insert(cat.Wraps, { id = w.id, name = w.name })
 			end
 			for _, c in ipairs(COSMETIC_CATALOG.charms) do
-				table.insert(cat.Charms, { id = c.id, name = c.name, rarity = c.rarity, source = c.source })
+				table.insert(cat.Charms, { id = c.id, name = c.name })
 			end
 			for _, f in ipairs(COSMETIC_CATALOG.finishers) do
-				table.insert(cat.Finishers, { id = f.id, name = f.name, rarity = f.rarity, source = f.source })
+				table.insert(cat.Finishers, { id = f.id, name = f.name })
 			end
 		end
 
@@ -5166,7 +5344,6 @@ local function createSkinEngine(hub)
 		self.mods.ClientItem = cItem
 
 		local hf = hookfunction
-		-- Unlock All hook on PlayerDataController
 		if pdc and type(pdc.Get) == "function" then
 			local origGet = pdc.Get
 			local function hookedGet(selfArg, key, ...)
@@ -5205,7 +5382,6 @@ local function createSkinEngine(hub)
 			end
 		end
 
-		-- ClientItem cosmetic override hook
 		if cItem and type(cItem.GetCosmetic) == "function" then
 			local origCos = cItem.GetCosmetic
 			local function hookedCos(itemSelf, cType, ...)
@@ -5291,10 +5467,14 @@ local function createSkinEngine(hub)
 	return eng
 end
 
+local WRAP_CAM_CF = CFrame.Angles(0, 3.4906585039886591, 0) * CFrame.Angles(-0.26179938779914941, 0, 0) * CFrame.new(0, 0, 1.05)
+
 local function buildCosmeticsBrowser(hub, subtab)
 	local eng = hub.skinEngine
 	local activeKind = "Skin"
 	local activeWeapon = "All"
+	local renderGen = 0
+	local trackedCards = {}
 
 	local cats = {
 		{ kind = "Skin", label = "Skins" },
@@ -5303,11 +5483,11 @@ local function buildCosmeticsBrowser(hub, subtab)
 		{ kind = "Finisher", label = "Finishers" },
 	}
 
-	local sec = subtab:addSection("Cosmetic Browser", "left", "0 items")
+	local sec = subtab:addSection("Cosmetics", "left", "0 items")
 
-	-- top controls bar: category tabs + weapon dropdown
-	local topBar = mk("Frame", {
-		Size = UDim2.new(1, 0, 0, 30),
+	-- Row 1: categories on left + weapon dropdown (with weapon image) on right
+	local row1 = mk("Frame", {
+		Size = UDim2.new(1, 0, 0, 28),
 		BackgroundTransparency = 1,
 		Parent = sec.card,
 	})
@@ -5316,34 +5496,34 @@ local function buildCosmeticsBrowser(hub, subtab)
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.new(0, 0, 1, 0),
 		BackgroundTransparency = 1,
-		Parent = topBar,
+		Parent = row1,
 	}, {
 		mk("UIListLayout", {
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			FillDirection = Enum.FillDirection.Horizontal,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
-			Padding = UDim.new(0, 5),
+			Padding = UDim.new(0, 4),
 		}),
 	})
 
 	local wepBtn = mk("TextButton", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, 0, 0.5, 0),
-		Size = UDim2.fromOffset(176, 28),
-		BackgroundColor3 = pal.border,
-		BackgroundTransparency = 0.95,
+		Size = UDim2.fromOffset(isMobile and 146 or 184, 26),
+		BackgroundColor3 = pal.surfaceBg,
+		BackgroundTransparency = 0.25,
 		Text = "",
 		AutoButtonColor = false,
-		Parent = topBar,
+		Parent = row1,
 	})
 	corner(wepBtn, 7)
-	outline(wepBtn, pal.border, 0.9, 1)
-	padding(wepBtn, 0, 10, 0, 10)
+	outline(wepBtn, pal.border, 0.88, 1)
+	padding(wepBtn, 0, 8, 0, 7)
 
 	local wepIcon = mk("ImageLabel", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 0, 0.5, 0),
-		Size = UDim2.fromOffset(18, 18),
+		Size = UDim2.fromOffset(16, 16),
 		BackgroundTransparency = 1,
 		Image = icons.crosshair,
 		ImageColor3 = pal.textSecondary,
@@ -5352,8 +5532,8 @@ local function buildCosmeticsBrowser(hub, subtab)
 	})
 
 	local wepLbl = mk("TextLabel", {
-		Position = UDim2.fromOffset(22, 0),
-		Size = UDim2.new(1, -38, 1, 0),
+		Position = UDim2.fromOffset(21, 0),
+		Size = UDim2.new(1, -35, 1, 0),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamMedium,
 		Text = "All Weapons",
@@ -5366,58 +5546,58 @@ local function buildCosmeticsBrowser(hub, subtab)
 	local wepChevWrap = mk("Frame", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, 0, 0.5, 0),
-		Size = UDim2.fromOffset(12, 12),
+		Size = UDim2.fromOffset(11, 11),
 		BackgroundTransparency = 1,
 		Parent = wepBtn,
 	})
-	local wepChev = newIcon(wepChevWrap, "chevronDown", 11, pal.textSecondary, 4)
+	local wepChev = newIcon(wepChevWrap, "chevronDown", 10, pal.textSecondary, 4)
 
-	-- search + actions bar
-	local searchBar = mk("Frame", {
-		Size = UDim2.new(1, 0, 0, 30),
+	-- Row 2: search bar + Invert (on Wraps) + Clear
+	local row2 = mk("Frame", {
+		Size = UDim2.new(1, 0, 0, 28),
 		BackgroundTransparency = 1,
 		Parent = sec.card,
 	})
 
 	local searchBox = mk("TextBox", {
-		Size = UDim2.new(1, -172, 1, 0),
-		BackgroundColor3 = pal.border,
-		BackgroundTransparency = 0.95,
+		Size = UDim2.new(1, -68, 1, 0),
+		BackgroundColor3 = pal.canvasBg,
+		BackgroundTransparency = 0.2,
 		Font = Enum.Font.GothamMedium,
-		PlaceholderText = "Search skins, wraps, charms, finishers...",
+		PlaceholderText = "Search...",
 		PlaceholderColor3 = pal.textMuted,
 		Text = "",
 		TextColor3 = pal.textPrimary,
 		TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ClearTextOnFocus = false,
-		Parent = searchBar,
+		Parent = row2,
 	})
 	corner(searchBox, 7)
 	outline(searchBox, pal.border, 0.9, 1)
-	padding(searchBox, 0, 10, 0, 10)
+	padding(searchBox, 0, 9, 0, 9)
 
 	local invBtn = mk("TextButton", {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -82, 0.5, 0),
-		Size = UDim2.fromOffset(80, 28),
-		BackgroundColor3 = pal.border,
-		BackgroundTransparency = 0.95,
+		Position = UDim2.new(1, -66, 0.5, 0),
+		Size = UDim2.fromOffset(64, 28),
+		BackgroundColor3 = pal.surfaceBg,
+		BackgroundTransparency = 0.25,
 		Font = Enum.Font.GothamMedium,
-		Text = "Invert: Off",
+		Text = "Invert",
 		TextColor3 = pal.textSecondary,
 		TextSize = 10,
 		AutoButtonColor = false,
 		Visible = false,
-		Parent = searchBar,
+		Parent = row2,
 	})
 	corner(invBtn, 7)
-	outline(invBtn, pal.border, 0.9, 1)
+	outline(invBtn, pal.border, 0.88, 1)
 
 	local clearBtn = mk("TextButton", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, 0, 0.5, 0),
-		Size = UDim2.fromOffset(76, 28),
+		Size = UDim2.fromOffset(60, 28),
 		BackgroundColor3 = pal.surfaceBg,
 		BackgroundTransparency = 0.2,
 		Font = Enum.Font.GothamMedium,
@@ -5425,12 +5605,12 @@ local function buildCosmeticsBrowser(hub, subtab)
 		TextColor3 = pal.textPrimary,
 		TextSize = 11,
 		AutoButtonColor = false,
-		Parent = searchBar,
+		Parent = row2,
 	})
 	corner(clearBtn, 7)
 	outline(clearBtn, pal.border, 0.88, 1)
 
-	-- tile grid
+	-- 4-column box grid with name below
 	local gridWrap = mk("Frame", {
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Size = UDim2.new(1, 0, 0, 0),
@@ -5439,8 +5619,8 @@ local function buildCosmeticsBrowser(hub, subtab)
 	}, {
 		mk("UIGridLayout", {
 			SortOrder = Enum.SortOrder.LayoutOrder,
-			CellSize = UIS.TouchEnabled and UDim2.fromOffset(158, 58) or UDim2.fromOffset(182, 62),
-			CellPadding = UDim2.fromOffset(8, 8),
+			CellSize = isMobile and UDim2.new(0.25, -6, 0, 94) or UDim2.new(0.25, -7, 0, 128),
+			CellPadding = UDim2.fromOffset(isMobile and 7 or 9, isMobile and 8 or 10),
 		}),
 	})
 
@@ -5467,9 +5647,126 @@ local function buildCosmeticsBrowser(hub, subtab)
 		end
 	end
 
+	local function mountViewport(entry)
+		if entry.vp and entry.vp.Parent then return end
+		eng:refreshAssets()
+		if entry.kind == "Wrap" then
+			local tpl = eng.wrapModel
+			if not tpl then return end
+			local ok, vf = pcall(function()
+				local frame = mk("ViewportFrame", {
+					Size = UDim2.fromScale(1, 1),
+					BackgroundTransparency = 1,
+					Ambient = rgb(215, 215, 225),
+					LightColor = rgb(255, 255, 255),
+					LightDirection = Vector3.new(-1, -1, -1),
+					ZIndex = 2,
+					Parent = entry.content,
+				})
+				local cam = Instance.new("Camera")
+				cam.FieldOfView = 25
+				cam.CFrame = WRAP_CAM_CF
+				cam.Parent = frame
+				frame.CurrentCamera = cam
+				local clone = tpl:Clone()
+				clone:PivotTo(CFrame.identity)
+				eng:applyWrapToModel(clone, entry.name, entry.inv)
+				clone.Parent = frame
+				return frame
+			end)
+			if ok and vf then
+				entry.vp = vf
+				if entry.fb then entry.fb.Visible = false end
+			end
+		elseif entry.kind == "Charm" then
+			local folder = eng.charmsFolder
+			if not folder then return end
+			local mdl = folder:FindFirstChild(entry.name)
+			if not mdl then return end
+			local ok, vf = pcall(function()
+				local frame = mk("ViewportFrame", {
+					Size = UDim2.fromScale(1, 1),
+					BackgroundTransparency = 1,
+					Ambient = rgb(215, 215, 225),
+					LightColor = rgb(255, 255, 255),
+					LightDirection = Vector3.new(-1, -1, -1),
+					ZIndex = 2,
+					Parent = entry.content,
+				})
+				local clone = mdl:Clone()
+				local dist = 0.42
+				if clone:IsA("Model") then
+					local prim = clone:FindFirstChild("Primary")
+					if prim and prim:IsA("BasePart") then
+						clone.PrimaryPart = prim
+					end
+					local hook = clone:FindFirstChild("Hook")
+					if hook then hook:Destroy() end
+					clone:PivotTo(CFrame.identity)
+					local cf, sz = clone:GetBoundingBox()
+					clone:PivotTo(CFrame.new(-cf.Position))
+					local maxDim = math.max(sz.X, sz.Y, sz.Z, 0.08)
+					dist = maxDim * 2.4
+				elseif clone:IsA("BasePart") then
+					clone.CFrame = CFrame.identity
+					local maxDim = math.max(clone.Size.X, clone.Size.Y, clone.Size.Z, 0.08)
+					dist = maxDim * 2.4
+				end
+				local cam = Instance.new("Camera")
+				cam.FieldOfView = 28
+				cam.CFrame = CFrame.Angles(0, 3.628, 0) * CFrame.Angles(-0.26, 0, 0) * CFrame.new(0, 0, dist)
+				cam.Parent = frame
+				frame.CurrentCamera = cam
+				clone.Parent = frame
+				return frame
+			end)
+			if ok and vf then
+				entry.vp = vf
+				if entry.fb then entry.fb.Visible = false end
+			end
+		end
+	end
+
+	local function unmountViewport(entry)
+		if entry.vp then
+			entry.vp:Destroy()
+			entry.vp = nil
+			if entry.fb then entry.fb.Visible = true end
+		end
+	end
+
+	-- only keep 3D Viewports mounted for cards currently visible on screen (prevents mobile GPU blanking/lag)
+	local function syncVisibleViewports()
+		if not subtab.page.Visible or #trackedCards == 0 then return end
+		local pTop = subtab.page.AbsolutePosition.Y - 120
+		local pBot = subtab.page.AbsolutePosition.Y + subtab.page.AbsoluteSize.Y + 120
+		local activeCount = 0
+		local maxActive = isMobile and 16 or 28
+
+		for _, entry in ipairs(trackedCards) do
+			if entry.cell and entry.cell.Parent then
+				local y = entry.cell.AbsolutePosition.Y
+				local h = entry.cell.AbsoluteSize.Y
+				local inView = (y + h >= pTop) and (y <= pBot)
+				if inView and activeCount < maxActive then
+					activeCount = activeCount + 1
+					mountViewport(entry)
+				else
+					unmountViewport(entry)
+				end
+			end
+		end
+	end
+
+	hub:_track(subtab.page:GetPropertyChangedSignal("CanvasPosition"):Connect(syncVisibleViewports))
+
 	local function renderGrid()
+		renderGen = renderGen + 1
+		local myGen = renderGen
+		table.clear(trackedCards)
+
 		for _, ch in ipairs(gridWrap:GetChildren()) do
-			if ch:IsA("TextButton") or ch:IsA("TextLabel") then
+			if ch:IsA("Frame") or ch:IsA("TextButton") or ch:IsA("TextLabel") then
 				ch:Destroy()
 			end
 		end
@@ -5478,108 +5775,154 @@ local function buildCosmeticsBrowser(hub, subtab)
 			local on = (k == activeKind)
 			b.Font = on and Enum.Font.GothamBold or Enum.Font.GothamMedium
 			b.BackgroundColor3 = on and hub.accent or pal.border
-			b.BackgroundTransparency = on and 0 or 0.95
+			b.BackgroundTransparency = on and 0 or 0.94
 			b.TextColor3 = on and pal.accentInk or pal.textSecondary
 		end
 
-		invBtn.Visible = (activeKind == "Wrap")
+		local showInv = (activeKind == "Wrap")
+		invBtn.Visible = showInv
+		searchBox.Size = UDim2.new(1, showInv and -136 or -66, 1, 0)
 		local invOn = eng:getChoice(activeWeapon, "InvertedWrap") == true
-		invBtn.Text = invOn and "Invert: On" or "Invert: Off"
+		invBtn.Text = invOn and "Invert ✓" or "Invert"
 		invBtn.TextColor3 = invOn and pal.accentInk or pal.textSecondary
-		invBtn.BackgroundColor3 = invOn and hub.accent or pal.border
-		invBtn.BackgroundTransparency = invOn and 0 or 0.95
+		invBtn.BackgroundColor3 = invOn and hub.accent or pal.surfaceBg
+		invBtn.BackgroundTransparency = invOn and 0 or 0.25
 
 		local q = string.lower(searchBox.Text or "")
 		local list = getItems()
 		local shown = 0
+		local nameH = isMobile and 18 or 22
 
 		for _, item in ipairs(list) do
-			local hay = string.lower(item.name .. " " .. (item.weapon or "") .. " " .. (item.rarity or ""))
+			local hay = string.lower(item.name .. " " .. (item.weapon or ""))
 			if q == "" or string.find(hay, q, 1, true) then
 				shown = shown + 1
 				local slotWep = (activeKind == "Skin" and item.weapon) or activeWeapon
 				local equipped = (eng:getChoice(slotWep, activeKind) == item.id)
-				local rCol = RARITY_COLORS[item.rarity] or pal.textSecondary
 
-				local tile = mk("TextButton", {
-					BackgroundColor3 = pal.canvasBg,
-					BackgroundTransparency = equipped and 0.1 or 0.35,
-					Text = "",
-					AutoButtonColor = false,
+				local cell = mk("Frame", {
+					BackgroundTransparency = 1,
 					Parent = gridWrap,
 				})
-				corner(tile, 9)
-				local tStroke = outline(tile, equipped and hub.accent or pal.border, equipped and 0.2 or 0.91, equipped and 1.5 or 1)
-				padding(tile, 8, 8, 8, 10)
 
-				local strip = mk("Frame", {
-					AnchorPoint = Vector2.new(0, 0.5),
-					Position = UDim2.new(0, -4, 0.5, 0),
-					Size = UDim2.fromOffset(3, 36),
-					BackgroundColor3 = rCol,
-					BorderSizePixel = 0,
-					Parent = tile,
+				local box = mk("TextButton", {
+					Size = UDim2.new(1, 0, 1, -(nameH + 4)),
+					BackgroundColor3 = equipped and pal.surfaceBg or pal.surfaceBg,
+					BackgroundTransparency = equipped and 0.15 or 0.48,
+					Text = "",
+					AutoButtonColor = false,
+					ClipsDescendants = true,
+					Parent = cell,
 				})
-				corner(strip, 99)
+				corner(box, 9)
+				local bStroke = outline(box, equipped and hub.accent or pal.border, equipped and 0.1 or 0.88, equipped and 1.5 or 1)
 
-				local imgBox = mk("Frame", {
-					AnchorPoint = Vector2.new(0, 0.5),
-					Position = UDim2.new(0, 4, 0.5, 0),
-					Size = UDim2.fromOffset(36, 36),
-					BackgroundColor3 = pal.surfaceBg,
-					BackgroundTransparency = 0.35,
-					Parent = tile,
-				})
-				corner(imgBox, 7)
-				mk("ImageLabel", {
-					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.fromScale(0.5, 0.5),
-					Size = UDim2.fromOffset(26, 26),
+				if equipped then
+					local badge = mk("Frame", {
+						AnchorPoint = Vector2.new(1, 0),
+						Position = UDim2.new(1, -4, 0, 4),
+						Size = UDim2.fromOffset(16, 16),
+						BackgroundColor3 = hub.accent,
+						ZIndex = 6,
+						Parent = box,
+					})
+					corner(badge, 99)
+					newIcon(badge, "check", 10, pal.accentInk, 7)
+
+					local glow = mk("Frame", {
+						AnchorPoint = Vector2.new(0.5, 1),
+						Position = UDim2.fromScale(0.5, 1),
+						Size = UDim2.new(0.65, 0, 0, 2),
+						BackgroundColor3 = hub.accent,
+						BorderSizePixel = 0,
+						ZIndex = 5,
+						Parent = box,
+					})
+					corner(glow, 99)
+				end
+
+				local content = mk("Frame", {
+					Size = UDim2.fromScale(1, 1),
 					BackgroundTransparency = 1,
-					Image = (type(item.image) == "string" and item.image ~= "") and item.image or icons.sparkles,
-					ImageColor3 = (type(item.image) == "string" and item.image ~= "") and rgb(255, 255, 255) or rCol,
-					ScaleType = Enum.ScaleType.Fit,
-					Parent = imgBox,
+					Parent = box,
 				})
 
+				if activeKind == "Wrap" then
+					local c1 = item.color1 or rgb(72, 78, 98)
+					local c2 = item.color2 or c1
+					local fb = mk("Frame", {
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.fromScale(0.5, 0.5),
+						Size = UDim2.fromScale(0.58, 0.58),
+						BackgroundColor3 = rgb(255, 255, 255),
+						BorderSizePixel = 0,
+						Parent = content,
+					})
+					corner(fb, 8)
+					mk("UIGradient", {
+						Rotation = 45,
+						Color = ColorSequence.new(invOn and c2 or c1, invOn and c1 or c2),
+						Parent = fb,
+					})
+					table.insert(trackedCards, { kind = "Wrap", cell = cell, content = content, name = item.name, fb = fb, inv = invOn })
+				elseif activeKind == "Charm" then
+					if type(item.image) == "string" and item.image ~= "" then
+						mk("ImageLabel", {
+							AnchorPoint = Vector2.new(0.5, 0.5),
+							Position = UDim2.fromScale(0.5, 0.5),
+							Size = UDim2.fromScale(0.78, 0.78),
+							BackgroundTransparency = 1,
+							Image = item.image,
+							ScaleType = Enum.ScaleType.Fit,
+							Parent = content,
+						})
+					else
+						local fb = newIcon(content, "sparkles", 20, pal.textMuted, 1)
+						table.insert(trackedCards, { kind = "Charm", cell = cell, content = content, name = item.name, fb = fb })
+					end
+				else
+					local hasImg = type(item.image) == "string" and item.image ~= ""
+					mk("ImageLabel", {
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.fromScale(0.5, 0.5),
+						Size = UDim2.fromScale(0.8, 0.8),
+						BackgroundTransparency = 1,
+						Image = hasImg and item.image or icons.sparkles,
+						ImageColor3 = hasImg and rgb(255, 255, 255) or pal.textMuted,
+						ScaleType = Enum.ScaleType.Fit,
+						Parent = content,
+					})
+				end
+
+				-- item name centered below box
 				mk("TextLabel", {
-					Position = UDim2.fromOffset(48, 4),
-					Size = UDim2.new(1, -50, 0, 18),
+					AnchorPoint = Vector2.new(0, 1),
+					Position = UDim2.fromScale(0, 1),
+					Size = UDim2.new(1, 0, 0, nameH),
 					BackgroundTransparency = 1,
-					Font = Enum.Font.GothamBold,
+					Font = equipped and Enum.Font.GothamBold or Enum.Font.GothamMedium,
 					Text = item.name,
-					TextColor3 = pal.textPrimary,
-					TextSize = 11,
+					TextColor3 = equipped and hub.accent or pal.textPrimary,
+					TextSize = isMobile and 10 or 11,
 					TextTruncate = Enum.TextTruncate.AtEnd,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					Parent = tile,
+					TextXAlignment = Enum.TextXAlignment.Center,
+					Parent = cell,
 				})
 
-				local sub = (item.weapon and activeWeapon == "All" and (item.weapon .. " • ") or "") .. (item.rarity or "Common")
-				mk("TextLabel", {
-					Position = UDim2.fromOffset(48, 22),
-					Size = UDim2.new(1, -50, 0, 14),
-					BackgroundTransparency = 1,
-					Font = Enum.Font.Code,
-					Text = equipped and "EQUIPPED" or sub,
-					TextColor3 = equipped and hub.accent or pal.textMuted,
-					TextSize = 9,
-					TextTruncate = Enum.TextTruncate.AtEnd,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					Parent = tile,
-				})
+				if not isMobile then
+					box.MouseEnter:Connect(function()
+						if not equipped then
+							tw(bStroke, tSnap, { Transparency = 0.65 })
+						end
+					end)
+					box.MouseLeave:Connect(function()
+						if not equipped then
+							tw(bStroke, tSnap, { Transparency = 0.88 })
+						end
+					end)
+				end
 
-				tile.MouseEnter:Connect(function()
-					if not equipped then
-						tw(tStroke, tSnap, { Transparency = 0.72 })
-					end
-				end)
-				tile.MouseLeave:Connect(function()
-					if not equipped then
-						tw(tStroke, tSnap, { Transparency = 0.91 })
-					end
-				end)
-				tile.MouseButton1Click:Connect(function()
+				box.MouseButton1Click:Connect(function()
 					hub:playSfx("click")
 					if equipped then
 						eng:setChoice(slotWep, activeKind, nil)
@@ -5605,6 +5948,19 @@ local function buildCosmeticsBrowser(hub, subtab)
 				Parent = gridWrap,
 			})
 		end
+
+		if #trackedCards > 0 then
+			RS.RenderStepped:Once(function()
+				if renderGen == myGen then
+					syncVisibleViewports()
+				end
+			end)
+			task.delay(0.08, function()
+				if renderGen == myGen then
+					syncVisibleViewports()
+				end
+			end)
+		end
 	end
 
 	for _, c in ipairs(cats) do
@@ -5612,16 +5968,16 @@ local function buildCosmeticsBrowser(hub, subtab)
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.new(0, 0, 0, 26),
 			BackgroundColor3 = pal.border,
-			BackgroundTransparency = 0.95,
+			BackgroundTransparency = 0.94,
 			Font = Enum.Font.GothamMedium,
 			Text = c.label,
 			TextColor3 = pal.textSecondary,
-			TextSize = 11,
+			TextSize = isMobile and 10 or 11,
 			AutoButtonColor = false,
 			Parent = catRow,
 		})
 		corner(b, 7)
-		padding(b, 0, 10, 0, 10)
+		padding(b, 0, isMobile and 8 or 10, 0, isMobile and 8 or 10)
 		catBtns[c.kind] = b
 		hub:_track(b.MouseButton1Click:Connect(function()
 			hub:playSfx("tab")
@@ -6078,7 +6434,6 @@ local function init()
 	local cosUnl = cosOverSub:addSection("Unlock All", "left")
 	cosUnl:addToggle({ id = "cos_unlock", label = "Unlock All Cosmetics", desc = "Unlock every catalog item in-client", default = true })
 	cosUnl:addMultiSelect({ id = "cos_unlock_types", label = "Cosmetic Types to Unlock", options = { "Skins", "Wraps", "Charms", "Finishers", "Emotes", "Cases" }, default = { "Skins", "Wraps", "Charms", "Finishers" } })
-	cosUnl:addMultiSelect({ id = "cos_unlock_rarities", label = "Cosmetic Rarities to Unlock", options = { "Common", "Rare", "Legendary", "Mythical" }, default = { "Legendary", "Mythical" } })
 
 	local cosComm = cosOverSub:addSection("Community", "right")
 	cosComm:addToggle({ id = "cos_share_skins", label = "Share Skins", desc = "Sync equipped cosmetics with Starlight users", default = true })
@@ -6102,7 +6457,7 @@ local function init()
 		id = "set_watermark",
 		label = "Show Watermark",
 		desc = "Floating Starlight status bar",
-		default = true,
+		default = not isMobile,
 		callback = function(v)
 			hub.watermarkHud.Visible = v
 		end,
@@ -6111,7 +6466,7 @@ local function init()
 		id = "set_kb_hud",
 		label = "Show Keybinds HUD",
 		desc = "Floating bar of active bound features",
-		default = true,
+		default = not isMobile,
 		callback = function(v)
 			hub.keybindsHud.Visible = v
 		end,
